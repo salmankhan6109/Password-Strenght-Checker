@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Password Roast 🔐 | ML Password Strength Tester</title>
+    <style>
+      :root {
+        --bg1: #1b1340;
+        --bg2: #0f2b4d;
+        --weak: #ff5a6e;
+        --medium: #ffb43c;
+        --strong: #2ee6a0;
+        --idle: #8b93ff;
+        --accent: #8b93ff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        background: linear-gradient(135deg, var(--bg1), var(--bg2));
+        color: #fff;
+        padding: 24px;
+        transition: background 0.6s;
+      }
+      body[data-state="weak"] {
+        background: linear-gradient(135deg, #3b0f26, #1b1340);
+      }
+      body[data-state="medium"] {
+        background: linear-gradient(135deg, #3b2a0f, #1b1340);
+      }
+      body[data-state="strong"] {
+        background: linear-gradient(135deg, #0b3b34, #0f2b4d);
+      }
+
+      .card {
+        width: 100%;
+        max-width: 460px;
+        padding: 28px 26px 24px;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.07);
+        backdrop-filter: blur(14px);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      }
+      h1 {
+        margin: 0;
+        text-align: center;
+        font-size: 26px;
+        letter-spacing: 0.3px;
+      }
+      .sub {
+        margin: 4px 0 0;
+        text-align: center;
+        font-size: 13px;
+        opacity: 0.65;
+      }
+
+      /* Mascot */
+      .mascot-wrap {
+        display: flex;
+        justify-content: center;
+        margin: 14px 0 4px;
+      }
+      #mascot {
+        width: 170px;
+        height: 190px;
+        overflow: visible;
+      }
+      .face {
+        display: none;
+      }
+      #mascot[data-state="idle"] .f-idle,
+      #mascot[data-state="weak"] .f-weak,
+      #mascot[data-state="medium"] .f-medium,
+      #mascot[data-state="strong"] .f-strong {
+        display: block;
+      }
+      #mascot[data-state="idle"] {
+        animation: float 3s ease-in-out infinite;
+      }
+      #mascot[data-state="weak"] {
+        animation: shake 0.5s ease-in-out infinite;
+      }
+      #mascot[data-state="medium"] {
+        animation: float 2.2s ease-in-out infinite;
+      }
+      #mascot[data-state="strong"] {
+        animation: bounce 0.9s ease-in-out infinite;
+      }
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-8px);
+        }
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: rotate(0);
+        }
+        25% {
+          transform: rotate(-3deg);
+        }
+        75% {
+          transform: rotate(3deg);
+        }
+      }
+      @keyframes bounce {
+        0%,
+        100% {
+          transform: translateY(0) scale(1);
+        }
+        50% {
+          transform: translateY(-12px) scale(1.04);
+        }
+      }
+      .sweat {
+        animation: drip 1.1s ease-in infinite;
+      }
+      @keyframes drip {
+        0% {
+          transform: translateY(-4px);
+          opacity: 0;
+        }
+        30% {
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(16px);
+          opacity: 0;
+        }
+      }
+      #bodyShackle,
+      #bodyBox {
+        transition: fill 0.4s, stroke 0.4s;
+      }
+
+      .bubble {
+        position: relative;
+        text-align: center;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.4;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 14px;
+        padding: 10px 14px;
+        margin: 6px 0 16px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .bubble::before {
+        content: "";
+        position: absolute;
+        top: -8px;
+        left: 50%;
+        margin-left: -8px;
+        border: 8px solid transparent;
+        border-top: 0;
+        border-bottom-color: rgba(255, 255, 255, 0.1);
+      }
+
+      /* Input */
+      .field {
+        position: relative;
+      }
+      #pw {
+        width: 100%;
+        padding: 14px 48px 14px 16px;
+        font-size: 17px;
+        color: #fff;
+        background: rgba(0, 0, 0, 0.28);
+        border: 2px solid rgba(255, 255, 255, 0.15);
+        border-radius: 14px;
+        outline: none;
+        transition: border-color 0.3s, box-shadow 0.3s;
+      }
+      #pw::placeholder {
+        color: rgba(255, 255, 255, 0.4);
+      }
+      #pw:focus {
+        border-color: var(--c, var(--accent));
+        box-shadow: 0 0 0 4px
+          color-mix(in srgb, var(--c, var(--accent)) 25%, transparent);
+      }
+      #eye {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+        padding: 6px;
+        color: #fff;
+      }
+
+      /* Meter */
+      .meter {
+        display: flex;
+        gap: 6px;
+        margin-top: 14px;
+      }
+      .seg {
+        flex: 1;
+        height: 10px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.12);
+        transition: background 0.35s, transform 0.35s;
+      }
+      .seg.on {
+        background: var(--c);
+        transform: scaleY(1.2);
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 10px;
+        font-size: 14px;
+      }
+      #label {
+        font-weight: 800;
+        letter-spacing: 1px;
+        color: var(--c, #fff);
+      }
+      #conf {
+        opacity: 0.65;
+      }
+
+      /* Checklist */
+      .checks {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 12px;
+        margin: 16px 0 4px;
+        font-size: 13px;
+      }
+      .check {
+        opacity: 0.5;
+        transition: opacity 0.3s, transform 0.3s;
+      }
+      .check.ok {
+        opacity: 1;
+        color: var(--strong);
+        transform: translateX(3px);
+      }
+      .check span {
+        display: inline-block;
+        width: 18px;
+      }
+
+      .crack {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        font-size: 13px;
+        text-align: center;
+        background: rgba(0, 0, 0, 0.25);
+        opacity: 0.9;
+      }
+      .foot {
+        margin-top: 14px;
+        font-size: 11px;
+        text-align: center;
+        opacity: 0.45;
+      }
+      #err {
+        display: none;
+        margin-top: 10px;
+        font-size: 13px;
+        color: #ffd0d6;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body data-state="idle">
+    <div class="card">
+      <h1>🔐 Password Roast</h1>
+      <p class="sub">
+        Machine Learning decides if your password is a fortress or a joke
+      </p>
+
+      <div class="mascot-wrap">
+        <svg id="mascot" data-state="idle" viewBox="0 0 170 190">
+          <!-- shackle -->
+          <path
+            id="bodyShackle"
+            d="M52 80 V52 a33 33 0 0 1 66 0 V80"
+            fill="none"
+            stroke="#8b93ff"
+            stroke-width="12"
+            stroke-linecap="round"
+          />
+          <!-- body -->
+          <rect
+            id="bodyBox"
+            x="22"
+            y="78"
+            width="126"
+            height="102"
+            rx="22"
+            fill="#8b93ff"
+          />
+          <ellipse cx="55" cy="97" rx="22" ry="9" fill="#fff" opacity=".16" />
+
+          <!-- IDLE: curious eyes, tiny smile -->
+          <g class="face f-idle">
+            <circle cx="62" cy="122" r="11" fill="#fff" />
+            <circle cx="108" cy="122" r="11" fill="#fff" />
+            <circle cx="64" cy="123" r="5" fill="#1b1340" />
+            <circle cx="110" cy="123" r="5" fill="#1b1340" />
+            <path
+              d="M72 152 q13 10 26 0"
+              fill="none"
+              stroke="#1b1340"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+          </g>
+
+          <!-- WEAK: panic, sweat, wobbly mouth -->
+          <g class="face f-weak">
+            <circle cx="62" cy="120" r="13" fill="#fff" />
+            <circle cx="108" cy="120" r="13" fill="#fff" />
+            <circle cx="62" cy="122" r="3.5" fill="#1b1340" />
+            <circle cx="108" cy="122" r="3.5" fill="#1b1340" />
+            <path
+              d="M46 98 l20 6 M124 98 l-20 6"
+              stroke="#1b1340"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M68 158 q5 -10 10 0 q5 -10 10 0 q5 -10 10 0"
+              fill="none"
+              stroke="#1b1340"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+            <path
+              class="sweat"
+              d="M144 96 q7 12 0 18 q-7 -6 0 -18z"
+              fill="#7fd6ff"
+            />
+            <path
+              class="sweat"
+              style="animation-delay: 0.5s"
+              d="M24 100 q7 12 0 18 q-7 -6 0 -18z"
+              fill="#7fd6ff"
+            />
+          </g>
+
+          <!-- MEDIUM: unimpressed, flat mouth -->
+          <g class="face f-medium">
+            <circle cx="62" cy="122" r="11" fill="#fff" />
+            <circle cx="108" cy="122" r="11" fill="#fff" />
+            <circle cx="66" cy="124" r="5" fill="#1b1340" />
+            <circle cx="112" cy="124" r="5" fill="#1b1340" />
+            <path
+              d="M48 106 h28 M94 106 h28"
+              stroke="#1b1340"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M70 156 h30"
+              stroke="#1b1340"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+          </g>
+
+          <!-- STRONG: sunglasses, grin, sparkles -->
+          <g class="face f-strong">
+            <rect x="40" y="110" width="40" height="24" rx="8" fill="#111" />
+            <rect x="90" y="110" width="40" height="24" rx="8" fill="#111" />
+            <rect x="78" y="116" width="14" height="5" fill="#111" />
+            <path
+              d="M46 116 l14 0 M96 116 l14 0"
+              stroke="#fff"
+              stroke-width="3"
+              opacity=".4"
+              stroke-linecap="round"
+            />
+            <path d="M62 148 q23 24 46 0 z" fill="#1b1340" />
+            <path d="M70 150 q15 8 30 0" fill="#fff" opacity=".9" />
+            <text x="2" y="70" font-size="20">✨</text>
+            <text x="140" y="60" font-size="18">✨</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="bubble" id="bubble">
+        Type a password. I promise not to judge… much. 😏
+      </div>
+
+      <div class="field">
+        <input
+          id="pw"
+          type="password"
+          placeholder="Enter a password"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="eye" type="button" title="Show / hide">👁️</button>
+      </div>
+
+      <div class="meter">
+        <div class="seg"></div>
+        <div class="seg"></div>
+        <div class="seg"></div>
+      </div>
+      <div class="row"><span id="label"></span><span id="conf"></span></div>
+      <div id="err">
+        ⚠️ Can't reach the backend. Is <code>python app.py</code> running?
+      </div>
+
+      <div class="checks">
+        <div class="check" id="c-len"><span>○</span>12+ characters</div>
+        <div class="check" id="c-up"><span>○</span>Uppercase letter</div>
+        <div class="check" id="c-low"><span>○</span>Lowercase letter</div>
+        <div class="check" id="c-dig"><span>○</span>Number</div>
+        <div class="check" id="c-sym"><span>○</span>Special symbol</div>
+        <div class="check" id="c-rep"><span>○</span>No 123 / abc / aaa</div>
+      </div>
+
+      <div class="crack" id="crack">⏱️ Time for a hacker to crack it: —</div>
+      <div class="foot">
+        Your password is only sent to your own computer (localhost) and never
+        stored.
+      </div>
+    </div>
+
+    <script>
+      const API = "http://localhost:5000/predict";
+      const $ = (id) => document.getElementById(id);
+      const pw = $("pw"),
+        mascot = $("mascot");
+
+      const COLOR = {
+        idle: "#8b93ff",
+        weak: "#ff5a6e",
+        medium: "#ffb43c",
+        strong: "#2ee6a0",
+      };
+      const FILLED = { weak: 1, medium: 2, strong: 3 };
+      const LINES = {
+        weak: [
+          "My grandma could crack this… and she's offline. 👵",
+          "Yikes! Even a toaster could guess that. 🍞",
+          "This password called, it wants to retire. 😭",
+          "Hackers just did a happy dance. 💃",
+        ],
+        medium: [
+          "Not bad… but I've seen better. 😐",
+          "Almost there! Add some spice. 🌶️",
+          "Decent. A hacker would need a coffee break. ☕",
+          "Meh. Add length and symbols to level up.",
+        ],
+        strong: [
+          "Now THAT is a fortress! 😎🏰",
+          "Hackers are crying in the corner. 🥲",
+          "Unbreakable vibes. Chef's kiss. 👌",
+          "Even I can't remember this. Perfect! 🔥",
+        ],
+      };
+      let lastLine = "";
+      function pick(state) {
+        const arr = LINES[state].filter((l) => l !== lastLine);
+        lastLine = arr[Math.floor(Math.random() * arr.length)];
+        return lastLine;
+      }
+
+      function setState(state) {
+        mascot.dataset.state = state;
+        document.body.dataset.state = state;
+        const c = COLOR[state];
+        document.documentElement.style.setProperty("--c", c);
+        $("bodyBox").setAttribute("fill", c);
+        $("bodyShackle").setAttribute("stroke", c);
+        document
+          .querySelectorAll(".seg")
+          .forEach((s, i) =>
+            s.classList.toggle("on", i < (FILLED[state] || 0))
+          );
+      }
+
+      /* Local checklist + rough crack-time estimate (visual aid only; the verdict comes from the ML model) */
+      function checklist(p) {
+        const hasSeq =
+          /(.)\1{2,}/.test(p) ||
+          [
+            "0123456789",
+            "abcdefghijklmnopqrstuvwxyz",
+            "qwertyuiop",
+            "asdfghjkl",
+            "zxcvbnm",
+          ].some((s) => {
+            const l = p.toLowerCase();
+            for (let i = 0; i <= s.length - 3; i++) {
+              const t = s.slice(i, i + 3);
+              if (l.includes(t) || l.includes([...t].reverse().join("")))
+                return true;
+            }
+            return false;
+          });
+        const res = {
+          "c-len": p.length >= 12,
+          "c-up": /[A-Z]/.test(p),
+          "c-low": /[a-z]/.test(p),
+          "c-dig": /\d/.test(p),
+          "c-sym": /[^A-Za-z0-9]/.test(p),
+          "c-rep": p.length > 0 && !hasSeq,
+        };
+        for (const [id, ok] of Object.entries(res)) {
+          const el = $(id);
+          el.classList.toggle("ok", ok);
+          el.firstChild.textContent = ok ? "✓" : "○";
+        }
+      }
+      function crackTime(p) {
+        if (!p) return "—";
+        let pool = 0;
+        if (/[a-z]/.test(p)) pool += 26;
+        if (/[A-Z]/.test(p)) pool += 26;
+        if (/\d/.test(p)) pool += 10;
+        if (/[^A-Za-z0-9]/.test(p)) pool += 33;
+        const secs = Math.pow(pool, p.length) / 1e10; // 10 billion guesses/sec
+        if (secs < 1) return "instantly 💥";
+        const units = [
+          ["years", 31557600],
+          ["days", 86400],
+          ["hours", 3600],
+          ["minutes", 60],
+          ["seconds", 1],
+        ];
+        if (secs > 31557600 * 1e9)
+          return "longer than the universe has existed 🌌";
+        for (const [n, v] of units) {
+          if (secs >= v) {
+            const x = secs / v;
+            return (
+              (x > 1e6 ? x.toExponential(1) : Math.round(x).toLocaleString()) +
+              " " +
+              n
+            );
+          }
+        }
+      }
+
+      let timer,
+        reqId = 0;
+      pw.addEventListener("input", () => {
+        clearTimeout(timer);
+        const p = pw.value;
+        checklist(p);
+        $("crack").textContent =
+          "⏱️ Time for a hacker to crack it: " + crackTime(p);
+        if (!p) {
+          setState("idle");
+          $("label").textContent = "";
+          $("conf").textContent = "";
+          $("err").style.display = "none";
+          $("bubble").textContent =
+            "Type a password. I promise not to judge… much. 😏";
+          return;
+        }
+        timer = setTimeout(async () => {
+          const my = ++reqId;
+          try {
+            const r = await fetch(API, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ password: p }),
+            });
+            const d = await r.json();
+            if (my !== reqId) return; // ignore stale responses
+            $("err").style.display = "none";
+            if (d.strength !== mascot.dataset.state)
+              $("bubble").textContent = pick(d.strength);
+            setState(d.strength);
+            $("label").textContent = d.strength.toUpperCase();
+            $("conf").textContent =
+              "ML confidence: " + Math.round(d.confidence * 100) + "%";
+          } catch (e) {
+            $("err").style.display = "block";
+          }
+        }, 300);
+      });
+
+      $("eye").addEventListener("click", () => {
+        const show = pw.type === "password";
+        pw.type = show ? "text" : "password";
+        $("eye").textContent = show ? "🙈" : "👁️";
+      });
+      setState("idle");
+    </script>
+  </body>
+</html>
